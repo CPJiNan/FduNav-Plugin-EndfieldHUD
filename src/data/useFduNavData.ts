@@ -217,7 +217,7 @@ export function useFduNavData(client: PluginClient) {
         if (unreadCount > 0) {
             list.push({
                 id: `unread:${unreadCount}`,
-                label: '未读校园通知',
+                label: '未读通知',
                 value: `${unreadCount} 条`,
                 target: 'notices',
                 severity: 'orange'

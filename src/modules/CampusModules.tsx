@@ -75,7 +75,7 @@ export function NoticesModule({
                     }}>{selected.title}</div>
                 </HudCard>
                 <div className="ef-detail-box">
-                    {loadingDetail ? '正在加载正文…' : (detail?.content || '暂无可显示正文，请点击右上角打开原文。')}
+                    {loadingDetail ? '正在加载正文…' : (detail?.content || '暂无可显示正文')}
                 </div>
             </div>
         </>
@@ -104,7 +104,6 @@ export function NoticesModule({
         <div className="ef-scroll-body" style={{marginTop: 7}}>
             {items.length === 0 ? <HudEmptyState
                 title="NO NOTICES"
-                detail="暂无匹配的校园通知记录"
                 action={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
                     void client.navigate('page.notices').catch(() => onToast('FDUNAV', '无法打开通知页'))
                 }}>打开通知中心</HudButton>}
@@ -168,7 +167,6 @@ export function DailyModule({
 
             {!report ? <HudEmptyState
                 title="NO REPORT"
-                detail="今日暂未生成校园简报，点击右上角立即生成"
                 action={<HudButton variant="secondary" size="sm" icon="ext" onClick={() => {
                     void client.navigate('page.daily').catch(() => undefined)
                 }}>打开日报页</HudButton>}
@@ -262,7 +260,6 @@ export function MailModule({
         <div className="ef-scroll-body">
             {items.length === 0 ? <HudEmptyState
                 title={data.mail?.configured ? 'INBOX EMPTY' : 'NO MAILBOX'}
-                detail={data.mail?.configured ? '收件箱暂无最新邮件' : '请先在 FduNav 邮箱设置中配置复旦邮箱'}
                 action={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
                     void client.navigate(data.mail?.configured ? 'page.mail' : 'settings.mail').catch(() => undefined)
                 }}>前往邮箱</HudButton>}
@@ -315,7 +312,7 @@ export function WeatherModule({
         />}
 
         <div className="ef-scroll-body" style={{marginTop: 7}}>
-            {!today ? <HudEmptyState title="NO FORECAST" detail="暂未获取到复旦校区天气预报"/> : <>
+            {!today ? <HudEmptyState title="NO FORECAST"/> : <>
                 <HudCard accentNotch>
                     <div className="ef-row-main">
                         <div className="ef-big-numeral-row">

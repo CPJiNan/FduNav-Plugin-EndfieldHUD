@@ -78,8 +78,7 @@ export function OverviewModule({
                 active
             /> : <HudRowPlate
                 tag="NEXT AGENDA"
-                title="今日课程与日程已全部结束"
-                sublabel="点击查看完整周课表与日历排期"
+                title="今日日程已全部结束"
                 right={<HudChip tone="green">CLEAR</HudChip>}
                 onClick={() => onSelect('calendar')}
             />}
@@ -102,11 +101,11 @@ export function OverviewModule({
                         <span className="ef-stat-unit">{todayWeather?.condition ?? '未同步'}</span>
                     </div>
                 </HudCard>
-                <HudCard onClick={() => onSelect('card')}>
-                    <div className="ef-stat-label" style={{marginTop: 0}}>校园卡 · 邮箱</div>
+                <HudCard onClick={() => onSelect('mail')}>
+                    <div className="ef-stat-label" style={{marginTop: 0}}>邮箱</div>
                     <div className="ef-stat-value-row" style={{marginTop: 4}}>
-                        <span className="ef-stat-value tabular">{data.card ? `¥${data.card.balance}` : '--'}</span>
-                        <span className="ef-stat-unit tabular">{mailUnread} 未读邮件</span>
+                        <span className="ef-stat-value tabular">{mailUnread}</span>
+                        <span className="ef-stat-unit">未读</span>
                     </div>
                 </HudCard>
             </div>

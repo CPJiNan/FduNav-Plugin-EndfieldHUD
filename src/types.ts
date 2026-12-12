@@ -39,6 +39,7 @@ export interface HudSettings {
     ambientMotion: boolean
     passthrough: boolean
     gaugeMode: 'card' | 'todos' | 'unread'
+    lockPosition: boolean
 }
 
 export interface HudAlertTag {
@@ -77,6 +78,7 @@ export const defaultHudSettings: HudSettings = {
     ambientMotion: true,
     passthrough: false,
     gaugeMode: 'card',
+    lockPosition: false
 }
 
 export const presetAccentHexes = [

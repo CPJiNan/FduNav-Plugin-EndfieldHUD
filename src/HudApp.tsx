@@ -41,12 +41,16 @@ export function HudApp({client}: { client: PluginClient }) {
     const [confirmHide, setConfirmHide] = useState(false)
     const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
     const [scale, setScale] = useState(1)
-    const [tilt, setTilt] = useState({rx: 4.5, ry: -3.5})
+    const [tilt, setTilt] = useState({rx: 3.5, ry: -2})
 
     const rootRef = useRef<HTMLDivElement>(null)
     const dragRef = useRef<HTMLDivElement>(null)
     const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const ignoringRef = useRef(false)
+    const dragRegionRef = useRef('')
+    const syncDragRef = useRef<() => void>(() => undefined)
+    const syncFrame = useRef(0)
+    const lastSync = useRef(0)
 
     const showToast = useCallback((title: string, detail: string) => {
         clearTimeout(toastTimer.current)
@@ -93,21 +97,40 @@ export function HudApp({client}: { client: PluginClient }) {
             if (widgetState?.locked || widgetState?.visible === false) return
             const el = dragRef.current
             if (!el) return
+            if (settings.lockPosition) {
+                if (!dragRegionRef.current) return
+                dragRegionRef.current = ''
+                void client.widgets.setDragRegions([]).catch(() => undefined)
+                return
+            }
             const rect = el.getBoundingClientRect()
             if (rect.width <= 0 || rect.height <= 0) return
-            void client.widgets.setDragRegions([{
+            const region = {
                 x: Math.max(0, Math.round(rect.left)),
                 y: Math.max(0, Math.round(rect.top)),
                 width: Math.round(rect.width),
                 height: Math.round(rect.height)
-            }]).catch(() => undefined)
+            }
+            const key = `${region.x}:${region.y}:${region.width}:${region.height}`
+            if (key === dragRegionRef.current) return
+            dragRegionRef.current = key
+            void client.widgets.setDragRegions([region]).catch(() => {
+                dragRegionRef.current = ''
+            })
         }
+        syncDragRef.current = syncDragRegion
         syncDragRegion()
+        const timer = setTimeout(syncDragRegion, 140)
         const observer = new ResizeObserver(syncDragRegion)
         if (rootRef.current) observer.observe(rootRef.current)
         if (dragRef.current) observer.observe(dragRef.current)
-        return () => observer.disconnect()
-    }, [client, scale, widgetState?.locked, widgetState?.visible])
+        return () => {
+            clearTimeout(timer)
+            observer.disconnect()
+            cancelAnimationFrame(syncFrame.current)
+            syncFrame.current = 0
+        }
+    }, [client, scale, widgetState?.locked, widgetState?.visible, settings.parallax, settings.lockPosition])
 
     useEffect(() => {
         if (!settings.passthrough && ignoringRef.current) {
@@ -121,8 +144,16 @@ export function HudApp({client}: { client: PluginClient }) {
             const nx = (event.clientX / Math.max(1, window.innerWidth)) * 2 - 1
             const ny = (event.clientY / Math.max(1, window.innerHeight)) * 2 - 1
             setTilt({
-                rx: 4.5 - ny * 4.5,
-                ry: -3.5 + nx * 5.5
+                rx: 3.5 - ny * 3.5,
+                ry: -2 + nx * 3
+            })
+        }
+        const stamp = performance.now()
+        if (!syncFrame.current && stamp - lastSync.current > 120) {
+            syncFrame.current = requestAnimationFrame(() => {
+                syncFrame.current = 0
+                lastSync.current = performance.now()
+                syncDragRef.current()
             })
         }
         if (settings.passthrough && !widgetState?.locked) {
@@ -136,7 +167,7 @@ export function HudApp({client}: { client: PluginClient }) {
     }
 
     const handlePointerLeave = () => {
-        setTilt({rx: 4.5, ry: -3.5})
+        setTilt({rx: 3.5, ry: -2})
     }
 
     const visibleAlerts = useMemo(
@@ -207,12 +238,12 @@ export function HudApp({client}: { client: PluginClient }) {
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
     >
-        <div className="ef-stage-scaler" style={{transform: `scale(${scale})`}}>
+        <div className="ef-stage-scaler" style={{transform: `scale(${scale * (settings.parallax ? 0.95 : 1)})`}}>
             <div
                 className="ef-stage-3d"
                 style={{
                     transform: settings.parallax
-                        ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) rotateZ(-0.8deg)`
+                        ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) rotateZ(-0.6deg)`
                         : 'none'
                 }}
             >
@@ -245,14 +276,12 @@ export function HudApp({client}: { client: PluginClient }) {
                                 </button>
                                 <button
                                     type="button"
-                                    className="ef-icon-bare"
-                                    title="锁定为桌面穿透"
-                                    aria-label="锁定为桌面穿透"
-                                    onClick={() => {
-                                        void client.widgets.setLocked('hud', true).catch(() => undefined)
-                                    }}
+                                    className={`ef-icon-bare${settings.lockPosition ? ' is-active' : ''}`}
+                                    title={settings.lockPosition ? '解除位置锁定' : '锁定位置'}
+                                    aria-label={settings.lockPosition ? '解除位置锁定' : '锁定位置'}
+                                    onClick={() => updateSettings({lockPosition: !settings.lockPosition})}
                                 >
-                                    <HudIcon name="lock" size={14}/>
+                                    <HudIcon name={settings.lockPosition ? 'unlock' : 'lock'} size={14}/>
                                 </button>
                                 <button
                                     type="button"

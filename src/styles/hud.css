@@ -14,7 +14,7 @@
     height: 640px;
     position: relative;
     transform-origin: center center;
-    perspective: 950px;
+    perspective: 1400px;
     background: transparent;
 }
 
@@ -1321,6 +1321,10 @@
     padding-right: 4px;
 }
 
+.ef-scroll-body > * {
+    flex-shrink: 0;
+}
+
 .ef-scroll-body::-webkit-scrollbar {
     width: 4px;
 }
@@ -1876,11 +1880,6 @@
     color: var(--ef-accent-ink);
 }
 
-.ef-empty-detail {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--ef-text);
-}
 
 .ef-empty-action {
     margin-top: 4px;
@@ -1917,7 +1916,6 @@
 .ef-task-title {
     font-size: 12.5px;
     font-weight: 600;
-    line-height: 1.4;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

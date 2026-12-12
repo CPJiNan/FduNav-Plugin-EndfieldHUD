@@ -49,7 +49,6 @@ export function CardModule({
         <div className="ef-scroll-body">
             {!valid ? <HudEmptyState
                 title="CARD OFFLINE"
-                detail={data.errors.card ?? '请登录后刷新复旦一卡通余额'}
                 action={<HudButton variant="primary" size="sm" icon="refresh" onClick={onRefresh}>重试</HudButton>}
             /> : <>
                 <HudCard accentNotch>
@@ -96,7 +95,7 @@ export function LibraryModule({
         />
 
         <div className="ef-scroll-body">
-            {items.length === 0 ? <HudEmptyState title="NO DATA" detail="暂无复旦各馆实时入馆人数数据"/> : <>
+            {items.length === 0 ? <HudEmptyState title="NO DATA"/> : <>
                 <HudCard accentNotch>
                     <div className="ef-row-main">
                         <div className="ef-big-numeral-row">
@@ -217,7 +216,6 @@ export function DisplayModule({
             <HudRowPlate
                 tag="THEME"
                 title="明暗主题切换"
-                sublabel={settings.theme === 'dark' ? '当前：终末地深色战术主题' : '当前：终末地浅色实验主题'}
                 right={<HudToggle
                     checked={settings.theme === 'light'}
                     label="切换浅色主题"
@@ -247,7 +245,6 @@ export function DisplayModule({
             <HudRowPlate
                 tag="3D PARALLAX"
                 title="3D 视差倾斜"
-                sublabel="跟随指针实时倾斜表盘视角"
                 right={<HudToggle
                     checked={settings.parallax}
                     label="3D 视差倾斜"
@@ -259,7 +256,6 @@ export function DisplayModule({
             <HudRowPlate
                 tag="WATCH MOTION"
                 title="机械表盘巡航动效"
-                sublabel="表环往复旋转与扫描光束"
                 right={<HudToggle
                     checked={settings.ambientMotion}
                     label="机械表盘巡航动效"
@@ -271,7 +267,6 @@ export function DisplayModule({
             <HudRowPlate
                 tag="WINDOW"
                 title="窗口置顶"
-                sublabel={pinned ? '桌面组件保持在最顶层' : '常规桌面层级'}
                 right={<HudToggle
                     checked={pinned}
                     label="窗口置顶"
@@ -287,7 +282,6 @@ export function DisplayModule({
             <HudRowPlate
                 tag="PASSTHROUGH"
                 title="透明区鼠标穿透"
-                sublabel="点击表盘外透明区域穿透到桌面"
                 right={<HudToggle
                     checked={settings.passthrough}
                     label="透明区鼠标穿透"
@@ -300,15 +294,15 @@ export function DisplayModule({
     </>
 }
 
-const navTargets: readonly { route: PluginRoute; title: string; sub: string; code: string }[] = [
-    {route: 'page.dashboard', title: 'FduNav 仪表盘', sub: '打开主窗口仪表盘视图', code: 'DASH'},
-    {route: 'page.notices', title: '校园通知中心', sub: '查看全部通知与 AI 摘要队列', code: 'NTC'},
-    {route: 'page.calendar', title: '完整课表与日历', sub: '周/月视图与考试同步', code: 'CAL'},
-    {route: 'page.todos', title: '待办与 eLearning', sub: '管理复旦课程作业清单', code: 'TODO'},
-    {route: 'page.chat', title: 'FduNav AI 助手', sub: '打开主窗口智能对话', code: 'CHAT'},
-    {route: 'page.mail', title: '复旦邮箱', sub: '收发与检索校园邮件', code: 'MAIL'},
-    {route: 'page.daily', title: '每日简报', sub: '查看与确认每日提取日程', code: 'DLY'},
-    {route: 'settings.plugins', title: '插件管理', sub: '打开宿主插件管理面板', code: 'EXT'}
+const navTargets: readonly { route: PluginRoute; title: string; code: string }[] = [
+    {route: 'page.dashboard', title: '仪表盘', code: 'DASH'},
+    {route: 'page.daily', title: '日报', code: 'DLY'},
+    {route: 'page.notices', title: '通知', code: 'NTC'},
+    {route: 'page.chat', title: '聊天', code: 'CHAT'},
+    {route: 'page.mail', title: '邮箱', code: 'MAIL'},
+    {route: 'page.calendar', title: '日历', code: 'CAL'},
+    {route: 'page.todos', title: '待办', code: 'TODO'},
+    {route: 'settings.plugins', title: '插件管理', code: 'EXT'}
 ]
 
 export function ActionsModule({
@@ -356,7 +350,6 @@ export function ActionsModule({
                 key={item.route}
                 tag={item.code}
                 title={item.title}
-                sublabel={item.sub}
                 right={<HudChip tone="outline">OPEN</HudChip>}
                 onClick={() => {
                     void client.navigate(item.route).catch(() => onToast('ERROR', '无法跳转主窗口'))
@@ -427,7 +420,7 @@ export function ProfileModule({
             <HudRowPlate
                 tag="UIS ACCOUNT"
                 title="账号登录与偏好设置"
-                sublabel={account?.lastLogin ? `最近登录：${account.lastLogin.slice(0, 16)}` : '前往 FduNav 主窗口登录或切换账号'}
+                sublabel={account?.lastLogin ? `最近登录：${account.lastLogin.slice(0, 16)}` : undefined}
                 right={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
                     void client.navigate('settings.account').catch(() => undefined)
                 }}>管理</HudButton>}
@@ -436,8 +429,7 @@ export function ProfileModule({
 
             <HudRowPlate
                 tag="ENDFIELD HUD"
-                title="终末地 HUD 桌面组件"
-                sublabel="FduNav Transparent Desktop Widget · v1.0.0"
+                title="终末地 HUD"
                 right={<HudChip tone="yellow">WIDGET</HudChip>}
                 compact
             />

@@ -23,7 +23,7 @@
   "widgets": [
     {
       "id": "hud",
-      "title": "终末地 HUD",
+      "title": "HUD",
       "entry": "index.html",
       "width": 1000,
       "height": 640,
@@ -31,7 +31,7 @@
     },
     {
       "id": "dock",
-      "title": "终末地战术浮标",
+      "title": "浮标",
       "entry": "dock.html",
       "width": 360,
       "height": 152,

@@ -60,7 +60,7 @@ export function TimetableModule({
         />
 
         <HudTabs
-            items={[{id: 'today', label: '今日课程'}, {id: 'week', label: '按周浏览'}]}
+            items={[{id: 'today', label: '今日课程'}, {id: 'week', label: '本周课程'}]}
             value={tab}
             onChange={setTab}
         />
@@ -82,10 +82,9 @@ export function TimetableModule({
         <div className="ef-scroll-body" style={{marginTop: 7}}>
             {courses.length === 0 ? <HudEmptyState
                 title="NO CLASSES"
-                detail={`${weekdayNames[activeDay - 1]}第 ${Math.max(1, weekNumber)} 周暂无排课`}
                 action={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
                     void client.navigate('page.calendar').catch(() => undefined)
-                }}>前往完整课表</HudButton>}
+                }}>查看日历</HudButton>}
             /> : courses.map(course => {
                 const start = courseStartTimes[course.startUnit - 1] ?? '08:00'
                 const endStart = courseStartTimes[course.endUnit - 1] ?? start
@@ -254,7 +253,7 @@ export function CalendarModule({
 
             <div className="ef-cal-agenda">
                 <div className="ef-stat-label" style={{marginTop: 0}}>{selectedDate}</div>
-                {dayItems.length === 0 ? <HudEmptyState title="FREE" detail="当日暂无安排"/> : dayItems.map(item =>
+                {dayItems.length === 0 ? <HudEmptyState title="FREE"/> : dayItems.map(item =>
                     <HudCard key={item.key} accentNotch>
                         <div className="ef-row-main">
                             <div className="ef-row-texts">
@@ -407,7 +406,6 @@ export function TodosModule({
         <div className="ef-scroll-body" style={{marginTop: 7}}>
             {items.length === 0 ? <HudEmptyState
                 title="ALL CLEAR"
-                detail={filter === 'pending' ? '当前没有未完成的待办任务' : '列表为空'}
             /> : items.map(todo => <div key={todo.id} className={`ef-task-card${todo.completed ? ' is-done' : ''}`}>
                 <div className="ef-task-main">
                     <div className="ef-task-title">{todo.title}</div>

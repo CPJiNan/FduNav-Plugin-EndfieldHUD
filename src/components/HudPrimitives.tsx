@@ -273,11 +273,9 @@ export function HudCells({
 
 export function HudEmptyState({
                                   title,
-                                  detail,
                                   action
                               }: {
     title: string
-    detail: string
     action?: ReactNode
 }) {
     return <div className="ef-empty">
@@ -286,7 +284,6 @@ export function HudEmptyState({
             <span>{title}</span>
             <span className="ef-bracket">]</span>
         </div>
-        <div className="ef-empty-detail">{detail}</div>
         {action && <div className="ef-empty-action">{action}</div>}
     </div>
 }
