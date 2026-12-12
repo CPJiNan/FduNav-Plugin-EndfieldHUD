@@ -196,6 +196,16 @@
     gap: 8px;
     padding: 2px 6px 2px 2px;
     cursor: move;
+    touch-action: none;
+}
+
+.ef-root.is-dragging,
+.ef-root.is-dragging * {
+    cursor: move;
+}
+
+.ef-root.is-locked .ef-drag-handle {
+    cursor: default;
 }
 
 .ef-grip-dots {

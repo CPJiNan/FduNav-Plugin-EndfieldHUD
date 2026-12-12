@@ -42,15 +42,22 @@ export function HudApp({client}: { client: PluginClient }) {
     const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
     const [scale, setScale] = useState(1)
     const [tilt, setTilt] = useState({rx: 3.5, ry: -2})
+    const [dragging, setDragging] = useState(false)
 
     const rootRef = useRef<HTMLDivElement>(null)
-    const dragRef = useRef<HTMLDivElement>(null)
     const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const ignoringRef = useRef(false)
-    const dragRegionRef = useRef('')
-    const syncDragRef = useRef<() => void>(() => undefined)
-    const syncFrame = useRef(0)
-    const lastSync = useRef(0)
+    const dragSession = useRef<{
+        id: number
+        startX: number
+        startY: number
+        bounds: { x: number; y: number; width: number; height: number }
+        sentX: number
+        sentY: number
+        lastAt: number
+    } | null>(null)
+    const dragPending = useRef<{ x: number; y: number } | null>(null)
+    const dragFrame = useRef(0)
 
     const showToast = useCallback((title: string, detail: string) => {
         clearTimeout(toastTimer.current)
@@ -93,44 +100,8 @@ export function HudApp({client}: { client: PluginClient }) {
     }, [])
 
     useEffect(() => {
-        const syncDragRegion = () => {
-            if (widgetState?.locked || widgetState?.visible === false) return
-            const el = dragRef.current
-            if (!el) return
-            if (settings.lockPosition) {
-                if (!dragRegionRef.current) return
-                dragRegionRef.current = ''
-                void client.widgets.setDragRegions([]).catch(() => undefined)
-                return
-            }
-            const rect = el.getBoundingClientRect()
-            if (rect.width <= 0 || rect.height <= 0) return
-            const region = {
-                x: Math.max(0, Math.round(rect.left)),
-                y: Math.max(0, Math.round(rect.top)),
-                width: Math.round(rect.width),
-                height: Math.round(rect.height)
-            }
-            const key = `${region.x}:${region.y}:${region.width}:${region.height}`
-            if (key === dragRegionRef.current) return
-            dragRegionRef.current = key
-            void client.widgets.setDragRegions([region]).catch(() => {
-                dragRegionRef.current = ''
-            })
-        }
-        syncDragRef.current = syncDragRegion
-        syncDragRegion()
-        const timer = setTimeout(syncDragRegion, 140)
-        const observer = new ResizeObserver(syncDragRegion)
-        if (rootRef.current) observer.observe(rootRef.current)
-        if (dragRef.current) observer.observe(dragRef.current)
-        return () => {
-            clearTimeout(timer)
-            observer.disconnect()
-            cancelAnimationFrame(syncFrame.current)
-            syncFrame.current = 0
-        }
-    }, [client, scale, widgetState?.locked, widgetState?.visible, settings.parallax, settings.lockPosition])
+        void client.widgets.setDragRegions([]).catch(() => undefined)
+    }, [client])
 
     useEffect(() => {
         if (!settings.passthrough && ignoringRef.current) {
@@ -148,14 +119,6 @@ export function HudApp({client}: { client: PluginClient }) {
                 ry: -2 + nx * 3
             })
         }
-        const stamp = performance.now()
-        if (!syncFrame.current && stamp - lastSync.current > 120) {
-            syncFrame.current = requestAnimationFrame(() => {
-                syncFrame.current = 0
-                lastSync.current = performance.now()
-                syncDragRef.current()
-            })
-        }
         if (settings.passthrough && !widgetState?.locked) {
             const target = event.target as HTMLElement | null
             const onEmpty = !target || target === rootRef.current || target.classList.contains('ef-stage-scaler') || target.classList.contains('ef-stage-3d')
@@ -163,6 +126,60 @@ export function HudApp({client}: { client: PluginClient }) {
                 ignoringRef.current = onEmpty
                 void client.widgets.setIgnoreMouseEvents(onEmpty).catch(() => undefined)
             }
+        }
+    }
+
+    const flushDrag = () => {
+        dragFrame.current = 0
+        const session = dragSession.current
+        const pending = dragPending.current
+        if (!session || !pending) return
+        if (pending.x === session.sentX && pending.y === session.sentY) return
+        session.sentX = pending.x
+        session.sentY = pending.y
+        session.lastAt = performance.now()
+        void client.widgets.setBounds('hud', {...session.bounds, x: pending.x, y: pending.y}).catch(() => undefined)
+    }
+
+    const handleDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
+        if (event.button !== 0 || widgetState?.locked || settings.lockPosition) return
+        const bounds = widgetState?.bounds
+        if (!bounds) return
+        event.currentTarget.setPointerCapture(event.pointerId)
+        dragSession.current = {
+            id: event.pointerId,
+            startX: event.screenX,
+            startY: event.screenY,
+            bounds: {x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height},
+            sentX: bounds.x,
+            sentY: bounds.y,
+            lastAt: 0
+        }
+        dragPending.current = {x: bounds.x, y: bounds.y}
+        setDragging(true)
+    }
+
+    const handleDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
+        const session = dragSession.current
+        if (!session || session.id !== event.pointerId) return
+        const x = session.bounds.x + Math.round(event.screenX - session.startX)
+        const y = session.bounds.y + Math.round(event.screenY - session.startY)
+        dragPending.current = {x, y}
+        if (dragFrame.current) return
+        if (performance.now() - session.lastAt >= 32) flushDrag()
+        else dragFrame.current = requestAnimationFrame(flushDrag)
+    }
+
+    const handleDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+        const session = dragSession.current
+        if (!session || session.id !== event.pointerId) return
+        dragSession.current = null
+        dragPending.current = null
+        setDragging(false)
+        cancelAnimationFrame(dragFrame.current)
+        dragFrame.current = 0
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId)
         }
     }
 
@@ -234,7 +251,7 @@ export function HudApp({client}: { client: PluginClient }) {
 
     return <div
         ref={rootRef}
-        className="ef-root"
+        className={`ef-root${dragging ? ' is-dragging' : ''}${settings.lockPosition ? ' is-locked' : ''}`}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
     >
@@ -252,7 +269,14 @@ export function HudApp({client}: { client: PluginClient }) {
                 <div className="ef-top-bar">
                     <div className="ef-top-left-stack">
                         <div className="ef-brand-strip">
-                            <div ref={dragRef} className="ef-drag-handle" title="拖动组件">
+                            <div
+                                className="ef-drag-handle"
+                                title="拖动组件"
+                                onPointerDown={handleDragStart}
+                                onPointerMove={handleDragMove}
+                                onPointerUp={handleDragEnd}
+                                onPointerCancel={handleDragEnd}
+                            >
                                 <span className="ef-grip-dots" aria-hidden="true">
                                     <i/><i/><i/><i/><i/><i/>
                                 </span>
