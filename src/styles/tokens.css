@@ -1,0 +1,167 @@
+﻿:root {
+    --ef-font: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    --ef-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ef-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+    --ef-slide: cubic-bezier(0.2, 0.75, 0.3, 1);
+
+    --ef-accent-base: #FAD41F;
+    --ef-accent: #FFFA00;
+    --ef-accent-high: #FFFC6B;
+    --ef-accent-deep: #F1DD10;
+    --ef-accent-low: #E9CF12;
+    --ef-accent-plate-ink: #87780A;
+    --ef-accent-ink: #FFFA00;
+    --ef-accent-rgb: 250, 212, 31;
+
+    --ef-ink: #121212;
+    --ef-near-black: #111111;
+    --ef-notch: #2A2A2A;
+    --ef-plate-high: #E4E5E0;
+    --ef-plate: #D3D4CF;
+    --ef-plate-low: #C6C7C2;
+    --ef-cyan: #22A6F2;
+    --ef-orange: #F97501;
+    --ef-red: #E5383B;
+    --ef-green: #8CE03C;
+
+    --ef-well-top: rgba(24, 29, 33, 0.86);
+    --ef-well-bottom: rgba(18, 22, 26, 0.90);
+    --ef-shell-chassis: rgba(43, 46, 48, 0.46);
+    --ef-shell-sidewall: rgba(20, 24, 28, 0.28);
+    --ef-shell-groove: rgba(14, 17, 20, 0.36);
+    --ef-shell-line: rgba(125, 143, 148, 0.34);
+    --ef-shell-muted: rgba(158, 171, 173, 0.73);
+    --ef-shell-lit: rgba(188, 202, 208, 0.88);
+    --ef-shell-shadow: rgba(4, 6, 8, 0.92);
+    --ef-shell-rim: rgba(245, 245, 245, 0.82);
+
+    --ef-card-border: rgba(4, 6, 8, 0.92);
+    --ef-card-border-strong: #040608;
+    --ef-card-corner: rgba(244, 246, 242, 0.72);
+    --ef-rule: rgba(255, 255, 255, 0.28);
+    --ef-tick: rgba(255, 255, 255, 0.48);
+
+    --ef-title: #F4F4F4;
+    --ef-text: #EAECE8;
+    --ef-text-secondary: #D4D7D0;
+    --ef-plate-text: #121212;
+    --ef-plate-sub: #2B2D28;
+    --ef-plate-border: #1C1E1A;
+
+    --ef-row-bg: linear-gradient(180deg, #E4E5E0 0%, #D3D4CF 55%, #C6C7C2 100%);
+    --ef-row-border: rgba(255, 255, 255, 0.75);
+    --ef-row-ink: #121212;
+    --ef-row-sub: #2A2C27;
+
+    --ef-nav-plate: rgba(231, 231, 231, 0.88);
+    --ef-nav-plate-selected: rgba(240, 240, 240, 0.96);
+    --ef-nav-plate-hover: #FFFFFF;
+    --ef-nav-underplate: rgba(209, 209, 209, 0.14);
+    --ef-nav-underplate-stroke: rgba(240, 240, 240, 0.28);
+    --ef-nav-ink: #1C1C1C;
+
+    --ef-clock-outer: rgba(240, 242, 238, 0.72);
+    --ef-clock-bg: rgba(24, 28, 32, 0.78);
+    --ef-clock-inner-border: rgba(4, 6, 8, 0.92);
+
+    --ef-dock-bg: rgba(24, 29, 33, 0.86);
+    --ef-dock-border: rgba(245, 245, 245, 0.56);
+
+    --ef-confirm-bg: rgba(24, 28, 32, 0.94);
+    --ef-hatch-light: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 4px);
+    --ef-hatch-dark: repeating-linear-gradient(-45deg, rgba(16, 18, 16, 0.42) 0 1px, transparent 1px 4px);
+    --ef-status-cyan: #22A6F2;
+    --ef-status-orange: #F97501;
+    --ef-status-red: #FF6B6E;
+    --ef-status-green: #8CE03C;
+}
+
+:root[data-theme='light'] {
+    --ef-accent-ink: var(--ef-accent-plate-ink);
+
+    --ef-well-top: rgba(244, 246, 243, 0.92);
+    --ef-well-bottom: rgba(234, 237, 233, 0.94);
+    --ef-shell-chassis: rgba(188, 194, 196, 0.45);
+    --ef-shell-sidewall: rgba(118, 126, 130, 0.26);
+    --ef-shell-groove: rgba(146, 154, 158, 0.30);
+    --ef-shell-line: rgba(64, 82, 90, 0.34);
+    --ef-shell-muted: rgba(72, 82, 86, 0.80);
+    --ef-shell-lit: rgba(255, 255, 255, 0.96);
+    --ef-shell-shadow: rgba(54, 60, 62, 0.92);
+    --ef-shell-rim: rgba(255, 255, 255, 0.92);
+
+    --ef-card-border: #3A3D38;
+    --ef-card-border-strong: #1C1E1A;
+    --ef-card-corner: #1C1E1A;
+    --ef-rule: rgba(22, 24, 20, 0.28);
+    --ef-tick: rgba(22, 24, 20, 0.48);
+
+    --ef-title: #141612;
+    --ef-text: #1B1D19;
+    --ef-text-secondary: #2D302A;
+    --ef-plate-text: #141612;
+    --ef-plate-sub: #2B2D28;
+    --ef-plate-border: #252822;
+
+    --ef-row-bg: transparent;
+    --ef-row-border: #2A2D28;
+    --ef-row-ink: #141612;
+    --ef-row-sub: #2D302A;
+
+    --ef-nav-plate: rgba(248, 249, 246, 0.92);
+    --ef-nav-plate-selected: rgba(255, 255, 255, 0.98);
+    --ef-nav-plate-hover: #FFFFFF;
+    --ef-nav-underplate: rgba(140, 146, 140, 0.14);
+    --ef-nav-underplate-stroke: rgba(58, 62, 58, 0.34);
+    --ef-nav-ink: #151714;
+
+    --ef-clock-outer: rgba(34, 38, 34, 0.72);
+    --ef-clock-bg: rgba(244, 246, 243, 0.90);
+    --ef-clock-inner-border: #2A2D28;
+
+    --ef-dock-bg: rgba(244, 246, 243, 0.92);
+    --ef-dock-border: #2A2D28;
+
+    --ef-confirm-bg: rgba(244, 246, 243, 0.96);
+    --ef-hatch-light: repeating-linear-gradient(-45deg, rgba(20, 22, 18, 0.16) 0 1px, transparent 1px 4px);
+    --ef-hatch-dark: repeating-linear-gradient(-45deg, rgba(20, 22, 18, 0.36) 0 1px, transparent 1px 4px);
+    --ef-status-cyan: #0B7DC0;
+    --ef-status-orange: #D05A00;
+    --ef-status-red: #C8282C;
+    --ef-status-green: #2F7D0F;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: var(--ef-font);
+    color: var(--ef-text);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+    font-family: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.tabular {
+    font-variant-numeric: tabular-nums;
+}

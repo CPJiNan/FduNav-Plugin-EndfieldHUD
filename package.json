@@ -1,0 +1,10 @@
+{
+  "name": "fdunav-plugin-endfieldhud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "node ../FduNav-Desktop/node_modules/typescript/bin/tsc --noEmit",
+    "build": "npm run typecheck && node scripts/build.mjs"
+  }
+}

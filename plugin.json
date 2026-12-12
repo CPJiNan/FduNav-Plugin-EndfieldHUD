@@ -1,0 +1,41 @@
+{
+  "apiVersion": 1,
+  "id": "top.cpjinan.endfieldhud",
+  "name": "终末地 HUD",
+  "version": "1.0.0",
+  "description": "终末地主题的 FduNav 桌面组件。",
+  "permissions": [
+    "widgets",
+    "accounts",
+    "appInfo",
+    "calendar",
+    "campusCard",
+    "dailyReport",
+    "library",
+    "mail",
+    "messagePreferences",
+    "notices",
+    "sources",
+    "timetable",
+    "todos",
+    "weather"
+  ],
+  "widgets": [
+    {
+      "id": "hud",
+      "title": "终末地 HUD",
+      "entry": "index.html",
+      "width": 1000,
+      "height": 640,
+      "transparent": true
+    },
+    {
+      "id": "dock",
+      "title": "终末地战术浮标",
+      "entry": "dock.html",
+      "width": 360,
+      "height": 152,
+      "transparent": true
+    }
+  ]
+}
