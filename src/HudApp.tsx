@@ -1,7 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import type {PluginClient, WidgetState} from '@host/plugin-sdk'
+import type {PageContext, WidgetState} from '@host/plugin-sdk'
 import {timeLabel} from '@host/shared/calendar'
-import {applyHudTheme} from './theme'
 import type {HudModuleId} from './types'
 import {useFduNavData, useHudSettings} from './data/useFduNavData'
 import {GameMaskIcon, HudIcon} from './components/HudIcon'
@@ -22,7 +21,7 @@ import {
     ProfileModule
 } from './modules/TelemetryModules'
 
-export function HudApp({client}: { client: PluginClient }) {
+export function HudApp({client}: { client: PageContext }) {
     const {settings, updateSettings} = useHudSettings(client)
     const {
         data,
@@ -36,7 +35,7 @@ export function HudApp({client}: { client: PluginClient }) {
     } = useFduNavData(client)
 
     const [activeModule, setActiveModule] = useState<HudModuleId>('overview')
-    const [widgetState, setWidgetState] = useState<WidgetState | undefined>(client.state.widget)
+    const [widgetState, setWidgetState] = useState<WidgetState | undefined>(client.ui.state.widget)
     const [dismissedAlerts, setDismissedAlerts] = useState<string[]>([])
     const [confirmHide, setConfirmHide] = useState(false)
     const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
@@ -66,23 +65,15 @@ export function HudApp({client}: { client: PluginClient }) {
     }, [])
 
     useEffect(() => {
-        applyHudTheme(settings)
-    }, [settings])
-
-    useEffect(() => {
-        client.ready()
-        const stopState = client.onState(next => {
+        const stopState = client.events.on('host:view.changed', next => {
             if (next.widget) setWidgetState(next.widget)
         })
-        let stopWidget: (() => void) | undefined
-        void client.widgets.onChanged(next => {
-            if (next.id === 'hud') setWidgetState(next)
-        }).then(stop => {
-            stopWidget = stop
-        }).catch(() => undefined)
+        const stopWidget = client.events.on('host:widgets.changed', next => {
+            if (next.pluginId === client.plugin.id && next.id === 'hud') setWidgetState(next)
+        })
         return () => {
             stopState()
-            stopWidget?.()
+            stopWidget()
             clearTimeout(toastTimer.current)
         }
     }, [client])
@@ -100,13 +91,13 @@ export function HudApp({client}: { client: PluginClient }) {
     }, [])
 
     useEffect(() => {
-        void client.widgets.setDragRegions([]).catch(() => undefined)
+        void client.window.setDragRegions([])
     }, [client])
 
     useEffect(() => {
         if (!settings.passthrough && ignoringRef.current) {
             ignoringRef.current = false
-            void client.widgets.setIgnoreMouseEvents(false).catch(() => undefined)
+            void client.window.widgets.setIgnoreMouseEvents(false)
         }
     }, [client, settings.passthrough])
 
@@ -124,7 +115,7 @@ export function HudApp({client}: { client: PluginClient }) {
             const onEmpty = !target || target === rootRef.current || target.classList.contains('ef-stage-scaler') || target.classList.contains('ef-stage-3d')
             if (onEmpty !== ignoringRef.current) {
                 ignoringRef.current = onEmpty
-                void client.widgets.setIgnoreMouseEvents(onEmpty).catch(() => undefined)
+                void client.window.widgets.setIgnoreMouseEvents(onEmpty)
             }
         }
     }
@@ -138,7 +129,7 @@ export function HudApp({client}: { client: PluginClient }) {
         session.sentX = pending.x
         session.sentY = pending.y
         session.lastAt = performance.now()
-        void client.widgets.setBounds('hud', {...session.bounds, x: pending.x, y: pending.y}).catch(() => undefined)
+        void client.window.widgets.setBounds('hud', {...session.bounds, x: pending.x, y: pending.y})
     }
 
     const handleDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -291,9 +282,9 @@ export function HudApp({client}: { client: PluginClient }) {
                                     aria-label={widgetState?.alwaysOnTop ? '取消置顶' : '窗口置顶'}
                                     onClick={() => {
                                         const next = !widgetState?.alwaysOnTop
-                                        void client.widgets.setAlwaysOnTop('hud', next).then(() => {
-                                            showToast('PIN', next ? '桌面组件已置顶' : '已取消置顶')
-                                        }).catch(() => undefined)
+                                        void client.window.widgets.setAlwaysOnTop('hud', next).then(res => {
+                                            if (res.ok) showToast('PIN', next ? '桌面组件已置顶' : '已取消置顶')
+                                        })
                                     }}
                                 >
                                     <HudIcon name="pin" size={14}/>
@@ -313,7 +304,7 @@ export function HudApp({client}: { client: PluginClient }) {
                                     title="打开 FduNav 主窗口"
                                     aria-label="打开 FduNav 主窗口"
                                     onClick={() => {
-                                        void client.navigate('page.dashboard').catch(() => undefined)
+                                        void client.router.open('page.dashboard')
                                     }}
                                 >
                                     <HudIcon name="ext" size={14}/>
@@ -493,7 +484,7 @@ export function HudApp({client}: { client: PluginClient }) {
             onCancel={() => setConfirmHide(false)}
             onConfirm={() => {
                 setConfirmHide(false)
-                void client.widgets.hide('hud').catch(() => undefined)
+                void client.window.widgets.hide('hud')
             }}
         />}
 

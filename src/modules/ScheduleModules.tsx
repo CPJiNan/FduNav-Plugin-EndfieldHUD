@@ -1,5 +1,5 @@
 import {useMemo, useState} from 'react'
-import type {PluginClient} from '@host/plugin-sdk'
+import type {PageContext} from '@host/plugin-sdk'
 import {
     calendarOccurrences,
     calendarWeekdays,
@@ -31,7 +31,7 @@ export function TimetableModule({
                                     onRefresh,
                                     onToast
                                 }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     weekNumber: number
     onRefresh: () => void
@@ -83,7 +83,7 @@ export function TimetableModule({
             {courses.length === 0 ? <HudEmptyState
                 title="NO CLASSES"
                 action={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
-                    void client.navigate('page.calendar').catch(() => undefined)
+                    void client.router.open('page.calendar')
                 }}>查看日历</HudButton>}
             /> : courses.map(course => {
                 const start = courseStartTimes[course.startUnit - 1] ?? '08:00'
@@ -105,7 +105,9 @@ export function TimetableModule({
                             aria-label="课程大纲"
                             onClick={event => {
                                 event.stopPropagation()
-                                void client.call('timetable.openSyllabus', course.id).then(() => onToast('SYLLABUS', course.name))
+                                void client.host.timetable.openSyllabus(course.id).then(res => {
+                                    if (res.ok) onToast('SYLLABUS', course.name)
+                                })
                             }}
                         >
                             <HudIcon name="ext" size={14}/>
@@ -113,7 +115,7 @@ export function TimetableModule({
                         <HudChip tone="outline">{span.slice(0, 5)}</HudChip>
                     </>}
                     onClick={() => {
-                        void client.call('timetable.openReplay', course.id).catch(() => undefined)
+                        void client.host.timetable.openReplay(course.id)
                     }}
                 />
             })}
@@ -127,7 +129,7 @@ export function CalendarModule({
                                    onRefresh,
                                    onToast
                                }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     onRefresh: () => void
     onToast: (title: string, detail: string) => void
@@ -154,7 +156,7 @@ export function CalendarModule({
     const createEvent = async () => {
         const clean = title.trim()
         if (!clean) return
-        const res = await client.call('calendar.save', {
+        const res = await client.host.calendar.save({
             title: clean,
             startDate: selectedDate,
             endDate: selectedDate,
@@ -185,7 +187,7 @@ export function CalendarModule({
             actions={<>
                 <HudButton variant="secondary" size="sm" icon="plus" onClick={() => setAdding(v => !v)}>新建</HudButton>
                 <HudButton variant="secondary" size="sm" icon="refresh" onClick={() => {
-                    void client.call('calendar.syncExams').then(res => {
+                    void client.host.calendar.syncExams().then(res => {
                         if (res.ok) {
                             onToast('EXAMS SYNCED', `共 ${res.data.total} 场考试`)
                             onRefresh()
@@ -276,7 +278,8 @@ export function CalendarModule({
                                 title="删除日程"
                                 aria-label="删除日程"
                                 onClick={() => {
-                                    void client.call('calendar.remove', item.event!.id).then(() => {
+                                    void client.host.calendar.remove(item.event!.id).then(res => {
+                                        if (!res.ok) return
                                         onToast('REMOVED', item.title)
                                         onRefresh()
                                     })
@@ -297,7 +300,7 @@ export function TodosModule({
                                 onRefresh,
                                 onToast
                             }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     onRefresh: () => void
     onToast: (title: string, detail: string) => void
@@ -313,7 +316,7 @@ export function TodosModule({
     }, [data.todos, filter])
 
     const toggleTodo = async (todo: Todo) => {
-        const res = await client.call('todos.save', {
+        const res = await client.host.todos.save({
             id: todo.id,
             title: todo.title,
             notes: todo.notes,
@@ -331,7 +334,7 @@ export function TodosModule({
     const addTodo = async () => {
         const clean = draftTitle.trim()
         if (!clean) return
-        const res = await client.call('todos.save', {
+        const res = await client.host.todos.save({
             title: clean,
             notes: '',
             dueDate: localToday(),
@@ -348,7 +351,7 @@ export function TodosModule({
     }
 
     const removeTodo = async (todo: Todo) => {
-        const res = await client.call('todos.remove', todo.id)
+        const res = await client.host.todos.remove(todo.id)
         if (res.ok) {
             onToast('DELETED', todo.title)
             onRefresh()
@@ -365,7 +368,7 @@ export function TodosModule({
             actions={<>
                 <HudButton variant="secondary" size="sm" icon="plus" onClick={() => setAdding(v => !v)}>新增</HudButton>
                 <HudButton variant="secondary" size="sm" icon="refresh" onClick={() => {
-                    void client.call('todos.syncElearning', false).then(res => {
+                    void client.host.todos.syncElearning(false).then(res => {
                         if (res.ok) {
                             onToast('ELEARNING SYNCED', `${res.data.total} 项作业`)
                             onRefresh()

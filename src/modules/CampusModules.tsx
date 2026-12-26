@@ -1,5 +1,5 @@
 import {useMemo, useState} from 'react'
-import type {PluginClient} from '@host/plugin-sdk'
+import type {PageContext} from '@host/plugin-sdk'
 import type {MailItem, MailMessage} from '@host/shared/mail'
 import type {Notice, NoticeDetail} from '@host/shared/notices'
 import type {FduNavData} from '../types'
@@ -21,7 +21,7 @@ export function NoticesModule({
                                   onRefresh,
                                   onToast
                               }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     onRefresh: () => void
     onToast: (title: string, detail: string) => void
@@ -44,8 +44,8 @@ export function NoticesModule({
         setLoadingDetail(true)
         const ref = {sourceId: notice.sourceId, url: notice.url}
         const [res] = await Promise.all([
-            client.call('notices.detail', ref),
-            notice.read ? Promise.resolve() : client.call('notices.markRead', ref)
+            client.host.notices.detail(ref),
+            notice.read ? Promise.resolve() : client.host.notices.markRead(ref)
         ])
         setLoadingDetail(false)
         if (res.ok) setDetail(res.data)
@@ -62,7 +62,7 @@ export function NoticesModule({
                 counter={selected.published || 'LIVE'}
                 onBack={() => setSelected(null)}
                 actions={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
-                    void client.call('notices.openSource', {sourceId: selected.sourceId, url: selected.url})
+                    void client.host.notices.openSource({sourceId: selected.sourceId, url: selected.url})
                 }}>原文</HudButton>}
             />
             <div className="ef-scroll-body">
@@ -105,7 +105,9 @@ export function NoticesModule({
             {items.length === 0 ? <HudEmptyState
                 title="NO NOTICES"
                 action={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
-                    void client.navigate('page.notices').catch(() => onToast('FDUNAV', '无法打开通知页'))
+                    void client.router.open('page.notices').then(res => {
+                        if (!res.ok) onToast('FDUNAV', '无法打开通知页')
+                    })
                 }}>打开通知中心</HudButton>}
             /> : items.slice(0, 30).map(notice => <HudRowPlate
                 key={`${notice.sourceId}:${notice.url}`}
@@ -130,7 +132,7 @@ export function DailyModule({
                                 onRefresh,
                                 onToast
                             }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     onRefresh: () => void
     onToast: (title: string, detail: string) => void
@@ -146,7 +148,7 @@ export function DailyModule({
             subtitle={report?.date ?? 'BRIEFING'}
             counter={report ? `${String(report.items.length).padStart(2, '0')} 项` : 'IDLE'}
             actions={<HudButton variant="primary" size="sm" icon="refresh" onClick={() => {
-                void client.call('dailyReport.generate').then(res => {
+                void client.host.dailyReport.generate().then(res => {
                     if (res.ok) {
                         onToast('DAILY REPORT', '已触发简报生成')
                         onRefresh()
@@ -168,7 +170,7 @@ export function DailyModule({
             {!report ? <HudEmptyState
                 title="NO REPORT"
                 action={<HudButton variant="secondary" size="sm" icon="ext" onClick={() => {
-                    void client.navigate('page.daily').catch(() => undefined)
+                    void client.router.open('page.daily')
                 }}>打开日报页</HudButton>}
             /> : <>
                 {report.overview && <HudCard accentNotch>
@@ -185,7 +187,7 @@ export function DailyModule({
                         {item.kind === 'todo' ? '待办' : item.kind === 'event' ? '日程' : '资讯'}
                     </HudChip>}
                     onClick={() => {
-                        void client.navigate('page.daily').catch(() => undefined)
+                        void client.router.open('page.daily')
                     }}
                     compact
                 />)}
@@ -199,7 +201,7 @@ export function MailModule({
                                data,
                                onRefresh
                            }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     onRefresh: () => void
 }) {
@@ -213,7 +215,7 @@ export function MailModule({
         setSelected(item)
         setMessage(null)
         setLoadingMsg(true)
-        const res = await client.call('mail.message', {id: item.id, markRead: true})
+        const res = await client.host.mail.message({id: item.id, markRead: true})
         setLoadingMsg(false)
         if (res.ok) setMessage(res.data)
         if (!item.read) onRefresh()
@@ -229,7 +231,7 @@ export function MailModule({
                 counter={selected.receivedAt ? selected.receivedAt.slice(0, 10) : 'MAIL'}
                 onBack={() => setSelected(null)}
                 actions={<HudButton variant="secondary" size="sm" icon="ext" onClick={() => {
-                    void client.navigate('page.mail').catch(() => undefined)
+                    void client.router.open('page.mail')
                 }}>邮箱</HudButton>}
             />
             <div className="ef-scroll-body">
@@ -261,7 +263,7 @@ export function MailModule({
             {items.length === 0 ? <HudEmptyState
                 title={data.mail?.configured ? 'INBOX EMPTY' : 'NO MAILBOX'}
                 action={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
-                    void client.navigate(data.mail?.configured ? 'page.mail' : 'settings.mail').catch(() => undefined)
+                    void client.router.open(data.mail?.configured ? 'page.mail' : 'settings.mail')
                 }}>前往邮箱</HudButton>}
             /> : items.slice(0, 20).map(item => <HudRowPlate
                 key={item.id}

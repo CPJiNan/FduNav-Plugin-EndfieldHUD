@@ -1,5 +1,4 @@
-import type {PluginClient, WidgetState} from '@host/plugin-sdk'
-import type {PluginRoute} from '@host/shared/plugins'
+import type {PageContext, PluginRoute, WidgetState} from '@host/plugin-sdk'
 import {type FduNavData, type HudSettings, presetAccentHexes} from '../types'
 import {
     HudButton,
@@ -19,7 +18,7 @@ export function CardModule({
                                onRefresh,
                                onToast
                            }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     onRefresh: () => void
     onToast: (title: string, detail: string) => void
@@ -39,7 +38,7 @@ export function CardModule({
             actions={<>
                 <HudButton variant="secondary" size="sm" icon="refresh" onClick={onRefresh}>刷新</HudButton>
                 <HudButton variant="primary" size="sm" icon="ext" onClick={() => {
-                    void client.call('campusCard.openRecords').then(res => {
+                    void client.host.campusCard.openRecords().then(res => {
                         if (!res.ok) onToast('ERROR', res.error)
                     })
                 }}>流水</HudButton>
@@ -195,7 +194,7 @@ export function DisplayModule({
                                   onUpdateSettings,
                                   onToast
                               }: {
-    client: PluginClient
+    client: PageContext
     widgetState: WidgetState | undefined
     settings: HudSettings
     onUpdateSettings: (patch: Partial<HudSettings>) => void
@@ -271,9 +270,9 @@ export function DisplayModule({
                     checked={pinned}
                     label="窗口置顶"
                     onChange={enabled => {
-                        void client.widgets.setAlwaysOnTop('hud', enabled).then(() => {
-                            onToast('WINDOW', enabled ? '已置顶显示' : '已取消置顶')
-                        }).catch(() => undefined)
+                        void client.window.widgets.setAlwaysOnTop('hud', enabled).then(res => {
+                            if (res.ok) onToast('WINDOW', enabled ? '已置顶显示' : '已取消置顶')
+                        })
                     }}
                 />}
                 compact
@@ -309,24 +308,23 @@ export function ActionsModule({
                                   client,
                                   onToast
                               }: {
-    client: PluginClient
+    client: PageContext
     onToast: (title: string, detail: string) => void
 }) {
     const centerWidget = async () => {
-        try {
-            const area = await client.widgets.getWorkArea()
-            const width = Math.min(1000, area.width)
-            const height = Math.min(640, area.height)
-            await client.widgets.setBounds('hud', {
-                x: area.x + Math.round((area.width - width) / 2),
-                y: area.y + Math.round((area.height - height) / 2),
-                width,
-                height
-            })
-            onToast('ALIGNED', 'HUD 已居中对齐屏幕')
-        } catch {
-            onToast('ERROR', '无法调整窗口位置')
-        }
+        const result = await client.window.widgets.getWorkArea()
+        if (!result.ok) return onToast('ERROR', '无法调整窗口位置')
+        const area = result.data
+        const width = Math.min(1000, area.width)
+        const height = Math.min(640, area.height)
+        const res = await client.window.widgets.setBounds('hud', {
+            x: area.x + Math.round((area.width - width) / 2),
+            y: area.y + Math.round((area.height - height) / 2),
+            width,
+            height
+        })
+        if (res.ok) onToast('ALIGNED', 'HUD 已居中对齐屏幕')
+        else onToast('ERROR', '无法调整窗口位置')
     }
 
     return <>
@@ -341,7 +339,9 @@ export function ActionsModule({
         <div className="ef-scroll-body">
             <div className="ef-stats-grid cols-2">
                 <HudButton variant="primary" icon="apps" onClick={() => {
-                    void client.widgets.open('dock').then(() => onToast('DOCK OPENED', '战术浮标小组件已打开')).catch(() => undefined)
+                    void client.window.widgets.open('dock').then(res => {
+                        if (res.ok) onToast('DOCK OPENED', '战术浮标小组件已打开')
+                    })
                 }}>打开浮标组件</HudButton>
                 <HudButton variant="secondary" icon="grid" onClick={() => void centerWidget()}>居中复位</HudButton>
             </div>
@@ -352,7 +352,9 @@ export function ActionsModule({
                 title={item.title}
                 right={<HudChip tone="outline">OPEN</HudChip>}
                 onClick={() => {
-                    void client.navigate(item.route).catch(() => onToast('ERROR', '无法跳转主窗口'))
+                    void client.router.open(item.route).then(res => {
+                        if (!res.ok) onToast('ERROR', '无法跳转主窗口')
+                    })
                 }}
                 compact
             />)}
@@ -367,7 +369,7 @@ export function ProfileModule({
                                   onRefresh,
                                   onToast
                               }: {
-    client: PluginClient
+    client: PageContext
     data: FduNavData
     weekNumber: number
     onRefresh: () => void
@@ -383,7 +385,7 @@ export function ProfileModule({
             subtitle="OPERATOR & SYSTEM"
             counter={account?.status === 'signed-in' ? 'ONLINE' : 'GUEST'}
             actions={<HudButton variant="secondary" size="sm" icon="refresh" onClick={() => {
-                void client.call('accounts.verify').then(res => {
+                void client.host.accounts.verify().then(res => {
                     if (res.ok) {
                         onToast('VERIFIED', res.data.username ?? '状态已验证')
                         onRefresh()
@@ -422,7 +424,7 @@ export function ProfileModule({
                 title="账号登录与偏好设置"
                 sublabel={account?.lastLogin ? `最近登录：${account.lastLogin.slice(0, 16)}` : undefined}
                 right={<HudButton variant="primary" size="sm" icon="ext" onClick={() => {
-                    void client.navigate('settings.account').catch(() => undefined)
+                    void client.router.open('settings.account')
                 }}>管理</HudButton>}
                 compact
             />

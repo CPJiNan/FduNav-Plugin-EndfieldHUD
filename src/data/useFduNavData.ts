@@ -1,7 +1,8 @@
 import {useCallback, useEffect, useMemo, useState} from 'react'
-import type {PluginClient} from '@host/plugin-sdk'
+import type {PageContext, Result} from '@host/plugin-sdk'
 import {type CalendarOccurrence, calendarOccurrences, localToday, timeLabel} from '@host/shared/calendar'
 import {currentWeek} from '@host/shared/timetable'
+import {applyHudTheme} from '../theme'
 import type {FduNavData, HudAlertTag, HudSettings} from '../types'
 import {defaultHudSettings} from '../types'
 
@@ -27,32 +28,36 @@ const emptyData: FduNavData = {
     errors: {}
 }
 
-export function useHudSettings(client: PluginClient) {
+export function useHudSettings(client: PageContext) {
     const [settings, setSettings] = useState<HudSettings>(defaultHudSettings)
     const [loaded, setLoaded] = useState(false)
 
     useEffect(() => {
         let active = true
-        void client.storage.get<Partial<HudSettings>>(settingsKey).then(saved => {
+        void client.storage.get<Partial<HudSettings>>(settingsKey).then(res => {
             if (!active) return
-            if (saved && typeof saved === 'object') {
-                const merged = {...defaultHudSettings, ...saved}
+            if (res.ok && res.data && typeof res.data === 'object') {
+                const merged = {...defaultHudSettings, ...res.data}
                 delete (merged as Record<string, unknown>).portrait
                 setSettings(merged)
             }
             setLoaded(true)
-        }).catch(() => {
-            if (active) setLoaded(true)
         })
         return () => {
             active = false
         }
     }, [client])
 
+    useEffect(() => {
+        const applyTheme = () => applyHudTheme(settings)
+        applyTheme()
+        return client.host.accounts.onThemeChanged(applyTheme)
+    }, [client, settings])
+
     const updateSettings = useCallback((patch: Partial<HudSettings>) => {
         setSettings(current => {
             const next = {...current, ...patch}
-            void client.storage.set(settingsKey, next).catch(() => undefined)
+            void client.storage.set(settingsKey, next)
             return next
         })
     }, [client])
@@ -60,26 +65,17 @@ export function useHudSettings(client: PluginClient) {
     return {settings, updateSettings, loaded}
 }
 
-export function useFduNavData(client: PluginClient) {
+export function useFduNavData(client: PageContext) {
     const [data, setData] = useState<FduNavData>(emptyData)
 
     const refresh = useCallback(async (force = false) => {
         setData(current => ({...current, loading: true}))
         const errors: Partial<Record<string, string>> = {}
-        const safe = async <T, >(name: string, task: Promise<{
-            ok: boolean;
-            data?: T;
-            error?: string
-        }>): Promise<T | null> => {
-            try {
-                const res = await task
-                if (res.ok) return res.data ?? null
-                errors[name] = res.error ?? '读取失败'
-                return null
-            } catch (error) {
-                errors[name] = error instanceof Error ? error.message : '读取失败'
-                return null
-            }
+        const safe = async <T, >(name: string, task: Promise<Result<T>>): Promise<T | null> => {
+            const res = await task
+            if (res.ok) return res.data
+            errors[name] = res.error
+            return null
         }
 
         const [
@@ -98,20 +94,20 @@ export function useFduNavData(client: PluginClient) {
             library,
             sources
         ] = await Promise.all([
-            safe('account', client.call('accounts.getState')),
-            safe('appInfo', client.call('appInfo.get')),
-            safe('timetable', force ? client.call('timetable.get', {refresh: true}) : client.call('timetable.cached')),
-            safe('calendar', client.call('calendar.list')),
-            safe('todos', client.call('todos.list')),
-            safe('notices', client.call('notices.list', force)),
-            safe('unread', client.call('notices.unreadState')),
-            safe('summaryQueue', client.call('notices.summaryQueue')),
-            safe('daily', client.call('dailyReport.view')),
-            safe('mail', client.call('mail.overview', force)),
-            safe('weather', client.call('weather.forecast', force)),
-            safe('card', client.call('campusCard.balance', force)),
-            safe('library', client.call('library.crowding', force)),
-            safe('sources', client.call('sources.list'))
+            safe('account', client.host.accounts.getState()),
+            safe('appInfo', client.host.app.get()),
+            safe('timetable', force ? client.host.timetable.get({refresh: true}) : client.host.timetable.cached()),
+            safe('calendar', client.host.calendar.list()),
+            safe('todos', client.host.todos.list()),
+            safe('notices', client.host.notices.list(force)),
+            safe('unread', client.host.notices.unreadState()),
+            safe('summaryQueue', client.host.notices.summaryQueue()),
+            safe('daily', client.host.dailyReport.view()),
+            safe('mail', client.host.mail.overview(force)),
+            safe('weather', client.host.weather.forecast(force)),
+            safe('card', client.host.campusCard.balance(force)),
+            safe('library', client.host.library.crowding(force)),
+            safe('sources', client.host.sources.list())
         ])
 
         const now = new Date()
@@ -138,28 +134,17 @@ export function useFduNavData(client: PluginClient) {
     }, [client])
 
     useEffect(() => {
-        void refresh(false)
-        const stops: (() => void)[] = []
-        let alive = true
-        const listen = (event: 'calendar.onChanged' | 'todos.onChanged' | 'notices.onChanged' | 'notices.onUnreadChanged' | 'notices.onSummaryQueueChanged' | 'dailyReport.onChanged') => {
-            void client.on(event, () => {
-                if (alive) void refresh(false)
-            }).then(stop => {
-                if (alive) stops.push(stop)
-                else stop()
-            }).catch(() => undefined)
-        }
-        listen('calendar.onChanged')
-        listen('todos.onChanged')
-        listen('notices.onChanged')
-        listen('notices.onUnreadChanged')
-        listen('notices.onSummaryQueueChanged')
-        listen('dailyReport.onChanged')
-        const timer = setInterval(() => {
-            if (alive) void refresh(false)
-        }, 5 * 60_000)
+        const reload = () => void refresh(false)
+        reload()
+        const stops = [
+            client.events.on('host:agenda.changed', reload),
+            client.host.notices.onChanged(reload),
+            client.host.notices.onUnreadChanged(reload),
+            client.host.notices.onSummaryQueueChanged(reload),
+            client.host.dailyReport.onChanged(reload)
+        ]
+        const timer = setInterval(reload, 5 * 60_000)
         return () => {
-            alive = false
             clearInterval(timer)
             for (const stop of stops) stop()
         }

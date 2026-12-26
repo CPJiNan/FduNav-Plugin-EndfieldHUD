@@ -1,24 +1,19 @@
 import {useEffect, useRef, useState} from 'react'
-import type {PluginClient, WidgetState} from '@host/plugin-sdk'
+import type {PageContext, WidgetState} from '@host/plugin-sdk'
 import {timeLabel} from '@host/shared/calendar'
-import {applyHudTheme} from './theme'
 import {useFduNavData, useHudSettings} from './data/useFduNavData'
 import {HudIcon} from './components/HudIcon'
 import {HudButton} from './components/HudPrimitives'
 
 const weekShort = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
-export function DockApp({client}: { client: PluginClient }) {
-    const {settings} = useHudSettings(client)
+export function DockApp({client}: { client: PageContext }) {
+    useHudSettings(client)
     const {data, nextOccurrence, unreadCount, pendingTodos} = useFduNavData(client)
     const [now, setNow] = useState(() => new Date())
     const [hudOpen, setHudOpen] = useState(false)
-    const [dockState, setDockState] = useState<WidgetState | undefined>(client.state.widget)
+    const [dockState, setDockState] = useState<WidgetState | undefined>(client.ui.state.widget)
     const dragRef = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        applyHudTheme(settings)
-    }, [settings])
 
     useEffect(() => {
         const timer = setInterval(() => setNow(new Date()), 1000)
@@ -26,21 +21,25 @@ export function DockApp({client}: { client: PluginClient }) {
     }, [])
 
     useEffect(() => {
-        client.ready()
-        void client.widgets.getState('hud').then(state => setHudOpen(state.visible)).catch(() => undefined)
-        const stopState = client.onState(next => {
+        let awaitingHud = true
+        void client.window.widgets.getState('hud').then(res => {
+            if (awaitingHud && res.ok) setHudOpen(res.data.visible)
+        })
+        const stopState = client.events.on('host:view.changed', next => {
             if (next.widget) setDockState(next.widget)
         })
-        let stopWidgets: (() => void) | undefined
-        void client.widgets.onChanged(next => {
-            if (next.id === 'hud') setHudOpen(next.visible)
+        const stopWidgets = client.events.on('host:widgets.changed', next => {
+            if (next.pluginId !== client.plugin.id) return
+            if (next.id === 'hud') {
+                awaitingHud = false
+                setHudOpen(next.visible)
+            }
             if (next.id === 'dock') setDockState(next)
-        }).then(stop => {
-            stopWidgets = stop
-        }).catch(() => undefined)
+        })
         return () => {
+            awaitingHud = false
             stopState()
-            stopWidgets?.()
+            stopWidgets()
         }
     }, [client])
 
@@ -51,12 +50,12 @@ export function DockApp({client}: { client: PluginClient }) {
             if (!el) return
             const rect = el.getBoundingClientRect()
             if (rect.width <= 0 || rect.height <= 0) return
-            void client.widgets.setDragRegions([{
+            void client.window.setDragRegions([{
                 x: Math.max(0, Math.round(rect.left)),
                 y: Math.max(0, Math.round(rect.top)),
                 width: Math.round(rect.width),
                 height: Math.round(rect.height)
-            }]).catch(() => undefined)
+            }])
         }
         updateDrag()
         const observer = new ResizeObserver(updateDrag)
@@ -70,8 +69,8 @@ export function DockApp({client}: { client: PluginClient }) {
     const dateLabel = `${weekShort[now.getDay()]} ${now.getMonth() + 1}/${now.getDate()}`
 
     const toggleHud = () => {
-        if (hudOpen) void client.widgets.hide('hud').catch(() => undefined)
-        else void client.widgets.open('hud').catch(() => undefined)
+        if (hudOpen) void client.window.widgets.hide('hud')
+        else void client.window.widgets.open('hud')
     }
 
     return <div className="ef-dock-root">
@@ -90,7 +89,7 @@ export function DockApp({client}: { client: PluginClient }) {
                     title={dockState?.alwaysOnTop ? '取消置顶' : '窗口置顶'}
                     aria-label={dockState?.alwaysOnTop ? '取消置顶' : '窗口置顶'}
                     onClick={() => {
-                        void client.widgets.setAlwaysOnTop('dock', !dockState?.alwaysOnTop).catch(() => undefined)
+                        void client.window.widgets.setAlwaysOnTop('dock', !dockState?.alwaysOnTop)
                     }}
                 >
                     <HudIcon name="pin" size={14}/>
@@ -124,7 +123,7 @@ export function DockApp({client}: { client: PluginClient }) {
                         className="ef-icon-bare"
                         title="打开 FduNav 主窗口"
                         aria-label="打开 FduNav 主窗口"
-                        onClick={() => void client.navigate('page.dashboard').catch(() => undefined)}
+                        onClick={() => void client.router.open('page.dashboard')}
                     >
                         <HudIcon name="ext" size={14}/>
                     </button>
